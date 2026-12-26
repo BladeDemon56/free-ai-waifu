@@ -28,21 +28,26 @@ export async function POST(req: Request) {
     smart_format: "true",
   });
 
-  const res = await fetch(`https://api.deepgram.com/v1/listen?${params.toString()}`, {
-    method: "POST",
-    headers: {
-      Authorization: `Token ${apiKey}`,
-      "Content-Type": contentType,
-    },
-    body: audio,
-  });
+  let res: Response;
+  try {
+    res = await fetch(`https://api.deepgram.com/v1/listen?${params.toString()}`, {
+      method: "POST",
+      headers: {
+        Authorization: `Token ${apiKey}`,
+        "Content-Type": contentType,
+      },
+      body: audio,
+    });
+  } catch (err) {
+    return NextResponse.json(
+      { error: `Could not reach Deepgram (${err instanceof Error ? err.message : String(err)}).` },
+      { status: 502 },
+    );
+  }
 
   if (!res.ok) {
     const detail = (await res.text()).slice(0, 300);
-    return NextResponse.json(
-      { error: `Deepgram STT failed (${res.status}): ${detail}` },
-      { status: 502 },
-    );
+    return NextResponse.json({ error: `Deepgram STT failed (${res.status}): ${detail}` }, { status: 502 });
   }
 
   const data = await res.json();

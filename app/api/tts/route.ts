@@ -21,24 +21,26 @@ export async function POST(req: Request) {
   }
 
   const model = process.env.DEEPGRAM_TTS_MODEL || "aura-2-thalia-en";
-  const res = await fetch(
-    `https://api.deepgram.com/v1/speak?model=${encodeURIComponent(model)}`,
-    {
+  let res: Response;
+  try {
+    res = await fetch(`https://api.deepgram.com/v1/speak?model=${encodeURIComponent(model)}`, {
       method: "POST",
       headers: {
         Authorization: `Token ${apiKey}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({ text }),
-    },
-  );
+    });
+  } catch (err) {
+    return NextResponse.json(
+      { error: `Could not reach Deepgram (${err instanceof Error ? err.message : String(err)}).` },
+      { status: 502 },
+    );
+  }
 
   if (!res.ok) {
     const detail = (await res.text()).slice(0, 300);
-    return NextResponse.json(
-      { error: `Deepgram TTS failed (${res.status}): ${detail}` },
-      { status: 502 },
-    );
+    return NextResponse.json({ error: `Deepgram TTS failed (${res.status}): ${detail}` }, { status: 502 });
   }
 
   return new Response(res.body, {
